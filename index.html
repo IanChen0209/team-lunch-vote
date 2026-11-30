@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Team Lunch Vote</title>
+<style>
+body{margin:0;font-family:Segoe UI,Arial;background:linear-gradient(180deg,#0f172a,#1e293b);color:#fff;overflow-x:hidden}
+.container{max-width:1000px;margin:auto;padding:20px}
+.card{background:rgba(255,255,255,.08);border-radius:12px;padding:20px;margin-top:20px}
+h1{text-align:center;color:#facc15}.row{display:flex;gap:8px;flex-wrap:wrap}
+input{padding:10px;border-radius:8px;border:none}
+button{padding:10px 16px;border:none;border-radius:8px;background:#dc2626;color:#fff;cursor:pointer}
+.vote{background:#16a34a}.item{display:flex;justify-content:space-between;align-items:center;background:#334155;padding:10px;margin-top:8px;border-radius:8px}.winner{font-size:20px;color:#facc15}
+.snow{position:fixed;top:-20px;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{from{transform:translateY(-20px)}to{transform:translateY(110vh)}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎄 Team Lunch Vote 🎄</h1>
+<div class="card">
+<h2>日期投票</h2>
+<div class="row"><input type="date" id="dateInput"><button onclick="addDate()">新增日期</button></div>
+<div id="dateList"></div>
+</div>
+<div class="card">
+<h2>餐廳投票</h2>
+<div class="row"><input id="foodInput" placeholder="輸入餐廳名稱"><button onclick="addFood()">新增餐廳</button></div>
+<div id="foodList"></div>
+</div>
+<div class="card"><h2>🏆 排行榜</h2><div id="winner" class="winner"></div></div>
+</div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js';
+import { getFirestore,collection,addDoc,updateDoc,doc,getDocs,increment } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js';
+const firebaseConfig={apiKey:'AIzaSyCiDvCdgJuU0b60GIQxBJAqIYVpF4mb44U',authDomain:'team-lunch-vote-558b4.firebaseapp.com',projectId:'team-lunch-vote-558b4',storageBucket:'team-lunch-vote-558b4.firebasestorage.app',messagingSenderId:'259600235834',appId:'1:259600235834:web:7e349951acc6a181ada403'};
+const app=initializeApp(firebaseConfig); const db=getFirestore(app);
+window.addFood=async()=>{const n=foodInput.value.trim(); if(!n)return; await addDoc(collection(db,'foods'),{name:n,votes:0}); foodInput.value=''; load();}
+window.addDate=async()=>{const n=dateInput.value; if(!n)return; await addDoc(collection(db,'dates'),{name:n,votes:0}); load();}
+async function vote(c,id){await updateDoc(doc(db,c,id),{votes:increment(1)}); load();}
+async function load(){
+let topFood=['',-1], topDate=['',-1];
+const foods=await getDocs(collection(db,'foods')); let fh='';
+foods.forEach(d=>{const x=d.data(); if((x.votes||0)>topFood[1]) topFood=[x.name,x.votes||0]; fh+=`<div class="item"><span>${x.name} (${x.votes||0}票)</span><button class="vote" onclick="voteFood('${d.id}')">投票</button></div>`}); foodList.innerHTML=fh;
+const dates=await getDocs(collection(db,'dates')); let dh='';
+dates.forEach(d=>{const x=d.data(); if((x.votes||0)>topDate[1]) topDate=[x.name,x.votes||0]; dh+=`<div class="item"><span>${x.name} (${x.votes||0}票)</span><button class="vote" onclick="voteDate('${d.id}')">投票</button></div>`}); dateList.innerHTML=dh;
+document.getElementById('winner').innerHTML=`最佳日期：${topDate[0]||'尚無'}<br>最佳餐廳：${topFood[0]||'尚無'}`;}
+window.voteFood=(id)=>vote('foods',id); window.voteDate=(id)=>vote('dates',id);
+for(let i=0;i<60;i++){let s=document.createElement('div');s.className='snow';s.innerHTML='❄';s.style.left=Math.random()*100+'vw';s.style.fontSize=(10+Math.random()*20)+'px';s.style.animationDuration=(5+Math.random()*8)+'s';document.body.appendChild(s);} load(); setInterval(load,5000);
+</script></body></html>
